@@ -120,3 +120,15 @@
   max-width: 240px;
   height: 36px;
 }
+
+.support-message-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.support-response-box {
+  padding: 1rem;
+  border-left: 3px solid #198754;
+  border-radius: 0.4rem;
+  background: #f0fdf4;
+}

@@ -35,6 +35,7 @@
           <li class="nav-item"><a class="nav-link" href="#tools-section">Safety Tools</a></li>
           <li class="nav-item"><a class="nav-link" href="#safe-routes-section">Safe Routes</a></li>
           <li class="nav-item"><a class="nav-link" href="#nearby-section">Nearby Help</a></li>
+          <li class="nav-item"><a class="nav-link" href="#support-section">Safety &amp; Support</a></li>
         </ul>
         <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center" id="nav-auth-links">
           <!-- Injected dynamically by app.js based on auth state -->
@@ -199,6 +200,7 @@
           </div>
         </div>
       </div>
+
     </div>
   </section>
 
@@ -207,10 +209,10 @@
     <div class="container">
       <div class="row align-items-center mb-4">
         <div class="col-lg-8">
-          <span class="badge bg-primary-subtle text-primary fw-bold text-uppercase px-3 py-1 mb-2">Safe Navigation Corridors</span>
-          <h2 class="fw-bold text-dark">Safety-Oriented Route Advisory</h2>
+          <span class="badge bg-primary-subtle text-primary fw-bold text-uppercase px-3 py-1 mb-2">Route Estimates</span>
+          <h2 class="fw-bold text-dark">Route Options & Nearby Help</h2>
           <p class="text-muted mb-0">
-            Compare travel routes prioritized by proximity to active police stations, emergency booths, and continuous street illumination.
+            Review illustrative route estimates and nearby police stations. Route safety assessments are unavailable; NCRB statistics below are separate area-level context only.
           </p>
         </div>
         <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
@@ -230,14 +232,14 @@
               <input type="text" id="route-destination-input" class="form-control" placeholder="e.g. Metro Station, Tech Park, College Gate" value="Central Metro Station" required>
             </div>
             <button type="submit" class="btn btn-navy w-100 fw-bold">
-              <i class="bi bi-compass me-1"></i> Find Safe Route
+              <i class="bi bi-compass me-1"></i> Find Route Options
             </button>
           </form>
 
           <div id="route-disclaimer-box"></div>
           <div id="route-options-container">
             <div class="text-muted small p-3 text-center border rounded-3 bg-light">
-              Enter your destination to calculate safety scores and view police checkpoints along the route.
+              Enter a destination to view illustrative route estimates. Exact road directions and route safety are not verified.
             </div>
           </div>
         </div>
@@ -245,8 +247,61 @@
         <div class="col-lg-7">
           <div id="safe-route-map"></div>
           <div class="small text-muted mt-2 d-flex justify-content-between">
-            <span><i class="bi bi-circle-fill text-success me-1"></i> Primary Safe Corridor</span>
-            <span><i class="bi bi-shield-shaded text-primary me-1"></i> Police Stations Along Route</span>
+            <span><i class="bi bi-circle-fill text-primary me-1"></i> Illustrative route preview</span>
+            <span><i class="bi bi-shield-shaded text-primary me-1"></i> Police station information</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="ncrb-statistics-panel" class="card border-0 shadow-sm mt-4">
+        <div class="card-body p-4">
+          <div class="d-flex align-items-start gap-3 mb-3">
+            <div class="text-primary fs-3"><i class="bi bi-bar-chart-line"></i></div>
+            <div>
+              <h3 class="h5 fw-bold mb-1">Official NCRB Crime Statistics</h3>
+              <p class="small text-muted mb-0">Published area-level statistics are shown separately and do not influence route options.</p>
+            </div>
+          </div>
+          <div id="ncrb-integration-status" class="alert alert-secondary py-2 small" role="status" aria-live="polite">
+            Checking official statistics availability...
+          </div>
+
+          <div id="ncrb-statistics-content" class="d-none">
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label for="ncrb-area-select" class="form-label small fw-bold">Geographic area</label>
+                <select id="ncrb-area-select" class="form-select">
+                  <option value="">Select an area with published data</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label for="ncrb-year-select" class="form-label small fw-bold">Reporting year</label>
+                <select id="ncrb-year-select" class="form-select">
+                  <option value="">Select a year</option>
+                </select>
+              </div>
+            </div>
+            <div id="ncrb-area-status" class="small text-muted mb-2" aria-live="polite"></div>
+            <div class="table-responsive">
+              <table class="table table-sm table-striped align-middle">
+                <thead>
+                  <tr>
+                    <th>Official category</th>
+                    <th>Registered cases</th>
+                    <th>Official rate</th>
+                    <th>Population denominator</th>
+                  </tr>
+                </thead>
+                <tbody id="ncrb-statistics-body">
+                  <tr><td colspan="4" class="small text-muted">Select an area and reporting year.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div id="ncrb-source-details" class="small text-muted"></div>
+            <div id="ncrb-coverage-details" class="small text-muted mt-2"></div>
+            <p class="small text-muted mt-2 mb-0">
+              These totals apply only to the source-reported geographic unit. They do not describe individual roads or highways, and are not a route-safety assessment. Crime classifications are presented as published and are not treated as directly comparable across legal frameworks.
+            </p>
           </div>
         </div>
       </div>
@@ -287,6 +342,140 @@
             </div>
             <div id="nearby-volunteers-container">
               <div class="text-center py-4 text-muted"><span class="spinner-border spinner-border-sm"></span> Finding volunteers...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Public safety guidance and authenticated support messages -->
+  <section class="support-section py-5 border-top" id="support-section">
+    <div class="container">
+      <div class="text-center mb-4">
+        <span class="badge bg-danger-subtle text-danger text-uppercase px-3 py-2 mb-2">Safety &amp; Support</span>
+        <h2 class="display-6 fw-bold text-dark mb-2">YOU ARE NOT ALONE</h2>
+        <p class="text-muted mx-auto support-intro">
+          Your safety matters. Find guidance, understand your options, and speak up when you need support.
+        </p>
+        <p class="small text-muted mb-0">
+          This general guidance is not legal advice or a formal complaint. KAVACH-X is not a government complaint portal.
+          For immediate danger in India, call 112.
+        </p>
+      </div>
+
+      <div class="row justify-content-center">
+        <div class="col-lg-10">
+          <div class="accordion support-accordion" id="support-advice-accordion">
+            <div class="accordion-item">
+              <h3 class="accordion-header" id="support-question-heading-1">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#support-answer-1" aria-expanded="false" aria-controls="support-answer-1">
+                  Are you feeling unsafe right now?
+                </button>
+              </h3>
+              <div id="support-answer-1" class="accordion-collapse collapse" aria-labelledby="support-question-heading-1" data-bs-parent="#support-advice-accordion">
+                <div class="accordion-body support-answer">
+                  First, don't panic. Try to move towards a crowded, well-lit or safer location if possible. Contact someone you trust and share your live location. If it is safe, preserve relevant evidence such as messages or recordings. Avoid confronting the person if that could increase the danger.
+                  <br><br>If you are in immediate danger in India, call 112.
+                </div>
+              </div>
+            </div>
+            <div class="accordion-item">
+              <h3 class="accordion-header" id="support-question-heading-2">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#support-answer-2" aria-expanded="false" aria-controls="support-answer-2">
+                  Have you experienced harassment, inappropriate behaviour, or something unacceptable?
+                </button>
+              </h3>
+              <div id="support-answer-2" class="accordion-collapse collapse" aria-labelledby="support-question-heading-2" data-bs-parent="#support-advice-accordion">
+                <div class="accordion-body support-answer">
+                  You do not have to tolerate harassment, and you should never blame yourself for someone else's behaviour.
+                  <br><br>If possible, note down what happened, including the date, time and location. Preserve relevant evidence safely. You can seek support from the appropriate authority, a trusted person, or the police.
+                  <br><br>Do not feel that you must wait for the situation to become worse before seeking help.
+                </div>
+              </div>
+            </div>
+            <div class="accordion-item">
+              <h3 class="accordion-header" id="support-question-heading-3">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#support-answer-3" aria-expanded="false" aria-controls="support-answer-3">
+                  Are you afraid of reporting something because of society or what people might say?
+                </button>
+              </h3>
+              <div id="support-answer-3" class="accordion-collapse collapse" aria-labelledby="support-question-heading-3" data-bs-parent="#support-advice-accordion">
+                <div class="accordion-body support-answer">
+                  Your safety, dignity and well-being matter more than social judgement.
+                  <br><br>Seeking help is not something to be ashamed of. You deserve to be heard and treated with respect.
+                  <br><br>You can contact the Government of India's Women Helpline at 181 for assistance and information.
+                </div>
+              </div>
+            </div>
+            <div class="accordion-item">
+              <h3 class="accordion-header" id="support-question-heading-4">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#support-answer-4" aria-expanded="false" aria-controls="support-answer-4">
+                  Is someone threatening, stalking, blackmailing, or repeatedly contacting you online?
+                </button>
+              </h3>
+              <div id="support-answer-4" class="accordion-collapse collapse" aria-labelledby="support-question-heading-4" data-bs-parent="#support-advice-accordion">
+                <div class="accordion-body support-answer">
+                  Do not engage with or confront the person if doing so could put you at risk.
+                  <br><br>Preserve relevant screenshots, messages, usernames, profile links and URLs where safe.
+                  <br><br>You can report relevant cybercrimes through the National Cyber Crime Reporting Portal:
+                  <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener noreferrer">https://cybercrime.gov.in/</a>
+                  <br><br>For immediate physical danger, contact 112.
+                </div>
+              </div>
+            </div>
+            <div class="accordion-item">
+              <h3 class="accordion-header" id="support-question-heading-5">
+                <button class="accordion-button collapsed fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#support-answer-5" aria-expanded="false" aria-controls="support-answer-5">
+                  Have you experienced sexual harassment at your workplace?
+                </button>
+              </h3>
+              <div id="support-answer-5" class="accordion-collapse collapse" aria-labelledby="support-question-heading-5" data-bs-parent="#support-advice-accordion">
+                <div class="accordion-body support-answer">
+                  You deserve a safe and respectful working environment.
+                  <br><br>Preserve relevant evidence and consider contacting your organisation's Internal Committee or the appropriate authority.
+                  <br><br>The Government of India's SHe-Box portal provides a channel for reporting workplace sexual harassment.
+                  <a href="https://shebox.wcd.gov.in/" target="_blank" rel="noopener noreferrer">https://shebox.wcd.gov.in/</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="support-message-card mt-4">
+            <div class="d-flex align-items-start gap-3 mb-3">
+              <div class="support-message-icon"><i class="bi bi-chat-heart-fill"></i></div>
+              <div>
+                <h3 class="h4 fw-bold text-dark mb-1">Something else on your mind?</h3>
+                <p class="text-muted mb-0">
+                  Is there something you would like to share that is not covered above? Tell us what happened or what kind of support you need. Our support administrator can review your message and respond through your Kavach-X account.
+                </p>
+              </div>
+            </div>
+
+            <div id="support-guest-panel" class="alert alert-info mb-0">
+              <p class="mb-3" id="support-guest-copy">To privately share your concern and receive a response through Kavach-X, please register or log in first.</p>
+              <div class="d-flex flex-wrap gap-2" id="support-auth-links">
+                <a class="btn btn-navy btn-sm" id="support-register-link" href="register.html">Register</a>
+                <a class="btn btn-outline-primary btn-sm" id="support-login-link" href="login.html">Login</a>
+              </div>
+            </div>
+
+            <div id="support-user-panel" class="d-none">
+              <form id="support-message-form">
+                <label for="support-message-input" class="form-label fw-semibold">Your message</label>
+                <textarea class="form-control" id="support-message-input" rows="5" minlength="10" maxlength="5000" placeholder="Share what happened or explain what kind of support you need..." required></textarea>
+                <div class="d-flex justify-content-between align-items-start gap-3 mt-2">
+                  <small class="text-muted" id="support-message-counter" aria-live="polite">0 / 5000 characters</small>
+                  <button type="submit" class="btn btn-navy" id="support-message-submit">
+                    <i class="bi bi-send me-1"></i>Submit
+                  </button>
+                </div>
+              </form>
+              <div id="support-message-feedback" class="mt-3" role="status" aria-live="polite"></div>
+              <div class="alert alert-light border small mt-3 mb-0">
+                <i class="bi bi-shield-lock-fill text-primary me-1"></i>
+                Share only the information necessary for us to understand your concern. Do not include passwords, banking details or other unnecessary sensitive information. Kavach-X is not an emergency response service or a government complaint authority.
+              </div>
             </div>
           </div>
         </div>
@@ -437,5 +626,7 @@
   <script src="js/recording.js"></script>
   <script src="js/routes.js"></script>
   <script src="js/nearby.js"></script>
+  <script src="js/support.js"></script>
+  <script src="js/support.js"></script>
 </body>
 </html>

@@ -2,7 +2,29 @@
  * KAVACH-X User Authentication Controller
  */
 
+const SUPPORT_RETURN_TARGET = "index.html#support-section";
+
+function getSupportReturnTarget() {
+  const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+  return returnTo === SUPPORT_RETURN_TARGET ? returnTo : null;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  const supportReturn = getSupportReturnTarget();
+  if (supportReturn) {
+    const loginUrl = `login.html?returnTo=${encodeURIComponent(supportReturn)}`;
+    const registerUrl = `register.html?returnTo=${encodeURIComponent(supportReturn)}`;
+    document.querySelectorAll('a[href="login.html"]').forEach(link => {
+      link.href = loginUrl;
+    });
+    document.querySelectorAll('a[href="register.html"]').forEach(link => {
+      link.href = registerUrl;
+    });
+    document.querySelectorAll('a[href="index.html"]').forEach(link => {
+      link.href = supportReturn;
+    });
+  }
+
   // 1. Password visibility toggle
   const togglePassBtns = document.querySelectorAll(".password-toggle-btn");
   togglePassBtns.forEach(btn => {
@@ -57,6 +79,8 @@ document.addEventListener("DOMContentLoaded", () => {
         setTimeout(() => {
           if (data.role === "admin") {
             window.location.href = "admin.html";
+          } else if (getSupportReturnTarget()) {
+            window.location.href = getSupportReturnTarget();
           } else {
             window.location.href = "dashboard.html";
           }
@@ -142,7 +166,11 @@ document.addEventListener("DOMContentLoaded", () => {
         KavachApp.showToast("Account created successfully! Please sign in to verify your contacts.", "success");
         sessionStorage.setItem("kavach_pending_login_email", email);
         setTimeout(() => {
-          window.location.href = "login.html";
+          const returnTo = getSupportReturnTarget();
+          const loginUrl = returnTo
+            ? `login.html?returnTo=${encodeURIComponent(returnTo)}`
+            : "login.html";
+          window.location.href = loginUrl;
         }, 1200);
       } catch (err) {
         KavachApp.showToast(err.message, "error");

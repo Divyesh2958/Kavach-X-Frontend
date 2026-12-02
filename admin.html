@@ -71,6 +71,9 @@
           <span class="demo-session-badge" id="admin-demo-badge">Demo Mode Active</span>
         </div>
         <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-sm btn-outline-info" id="btn-admin-crime-sync" title="Requires verified NCRB resource and field mappings">
+            <i class="bi bi-cloud-download me-1"></i>Sync NCRB Data
+          </button>
           <button class="btn btn-sm btn-outline-warning" id="btn-seed-demo-data">
             <i class="bi bi-database-fill-gear me-1"></i>Seed Demo Incidents
           </button>
@@ -108,6 +111,12 @@
             </a>
             <a href="#" class="admin-nav-item" data-tab="recordings">
               <i class="bi bi-soundwave text-info"></i> Audio Evidence Vault
+            </a>
+            <a href="#" class="admin-nav-item" data-tab="activity">
+              <i class="bi bi-clock-history"></i> Recent Activity
+            </a>
+            <a href="#" class="admin-nav-item" data-tab="support">
+              <i class="bi bi-chat-heart"></i> User Support Messages
             </a>
           </nav>
         </div>
@@ -326,7 +335,118 @@
             </div>
           </div>
         </div>
+
+        <!-- Tab 6: Recent persisted system activity -->
+        <div id="tab-pane-activity" class="admin-tab-pane d-none">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h4 class="fw-bold text-dark mb-1">Recent System Activity</h4>
+              <p class="text-muted small mb-0">Latest saved SOS alerts, user registrations, volunteer applications, and evidence uploads.</p>
+            </div>
+          </div>
+
+          <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark small text-uppercase">
+                  <tr>
+                    <th>Activity</th>
+                    <th>Event</th>
+                    <th>Details</th>
+                    <th>Status</th>
+                    <th>Timestamp</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-activity-table-body">
+                  <!-- Populated by admin.js -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 7: Private user support messages -->
+        <div id="tab-pane-support" class="admin-tab-pane d-none">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+            <div>
+              <h4 class="fw-bold text-dark mb-1">User Support Messages</h4>
+              <p class="text-muted small mb-0">Review private messages and provide a response visible only to the submitting user.</p>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <label for="support-status-filter" class="small fw-semibold">Status</label>
+              <select id="support-status-filter" class="form-select form-select-sm" aria-label="Filter support messages by status">
+                <option value="">All</option>
+                <option value="Pending">Pending</option>
+                <option value="Under Review">Under Review</option>
+                <option value="Answered">Answered</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark small text-uppercase">
+                  <tr>
+                    <th>Reference</th>
+                    <th>User</th>
+                    <th>Submitted</th>
+                    <th>Message preview</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-support-messages-body">
+                  <tr><td colspan="6" class="text-muted text-center py-3">Select this tab to load messages.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <span class="small text-muted" id="admin-support-page-info">No messages loaded</span>
+              <div class="btn-group btn-group-sm" aria-label="Support message pages">
+                <button type="button" class="btn btn-outline-secondary" id="admin-support-prev" disabled>Previous</button>
+                <button type="button" class="btn btn-outline-secondary" id="admin-support-next" disabled>Next</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </main>
+    </div>
+  </div>
+
+  <div class="modal fade" id="admin-support-message-modal" tabindex="-1" aria-labelledby="admin-support-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title fw-bold" id="admin-support-modal-title">Support message</h5>
+            <div class="small text-muted" id="admin-support-modal-meta"></div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <h6 class="fw-bold">User message</h6>
+          <p id="admin-support-modal-message" class="support-message-text p-3 bg-light rounded"></p>
+          <div id="admin-support-existing-response" class="support-response-box d-none mb-3">
+            <h6 class="fw-bold text-success">Saved response</h6>
+            <p id="admin-support-modal-response" class="support-message-text mb-2"></p>
+            <p class="small text-muted mb-0" id="admin-support-response-meta"></p>
+          </div>
+          <div id="admin-support-modal-feedback" class="small" role="status" aria-live="polite"></div>
+          <form id="admin-support-response-form" class="d-none">
+            <label for="admin-support-response-input" class="form-label fw-semibold">Your response</label>
+            <textarea id="admin-support-response-input" class="form-control" rows="5" maxlength="5000" required placeholder="Write a respectful and helpful response..."></textarea>
+            <div class="small text-muted mt-1">Responses are saved to this message and shown in the user's account.</div>
+            <button type="submit" class="btn btn-navy mt-3" id="admin-support-response-submit">
+              <i class="bi bi-send me-1"></i>Submit Response
+            </button>
+          </form>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-primary d-none" id="admin-support-mark-review">Mark Under Review</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
     </div>
   </div>
 

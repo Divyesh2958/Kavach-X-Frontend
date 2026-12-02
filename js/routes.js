@@ -8,10 +8,12 @@ const SafeRoutesController = {
   markersLayer: null,
   routePolyline: null,
   userLocation: { lat: null, lng: null },
+  crimeAreas: [],
 
   init() {
     this.acquireLocation();
     this.bindEvents();
+    this.loadCrimeStatisticsPanel();
   },
 
   async acquireLocation() {
@@ -61,6 +63,177 @@ const SafeRoutesController = {
     if (routeForm) {
       routeForm.addEventListener("submit", (e) => this.handleCalculateRoutes(e));
     }
+    document.getElementById("ncrb-area-select")?.addEventListener("change", () => {
+      this.loadSelectedCrimeStatistics();
+    });
+    document.getElementById("ncrb-year-select")?.addEventListener("change", () => {
+      this.loadSelectedCrimeStatistics();
+    });
+  },
+
+  crimeApiBase() {
+    return `${API_BASE.replace(/\/api$/, "")}/api/v1`;
+  },
+
+  async loadCrimeStatisticsPanel() {
+    const statusEl = document.getElementById("ncrb-integration-status");
+    const content = document.getElementById("ncrb-statistics-content");
+    if (!statusEl || !content) return;
+
+    try {
+      const state = await KavachApp.apiRequest(`${this.crimeApiBase()}/crime/status`);
+      statusEl.textContent = state.data_available && !state.configured
+        ? "NCRB API is not configured for new syncs; displaying previously retrieved official data."
+        : state.message;
+      statusEl.className = `alert py-2 small ${state.data_available ? "alert-info" : "alert-secondary"}`;
+      if (!state.data_available) {
+        if (!state.configured) {
+          statusEl.textContent = "Official NCRB crime statistics are not configured yet.";
+        }
+        return;
+      }
+
+      content.classList.remove("d-none");
+      const [areas, coverage, sources] = await Promise.all([
+        KavachApp.apiRequest(`${this.crimeApiBase()}/crime/areas?limit=2000`),
+        KavachApp.apiRequest(`${this.crimeApiBase()}/crime/coverage`),
+        KavachApp.apiRequest(`${this.crimeApiBase()}/crime/sources`)
+      ]);
+      this.crimeAreas = areas;
+      this.populateCrimeAreaOptions(areas);
+      this.populateCrimeYearOptions(coverage.years || []);
+      this.renderCrimeCoverage(coverage);
+      this.renderCrimeSources(sources);
+      await this.loadSelectedCrimeStatistics();
+    } catch (err) {
+      statusEl.textContent = `Official crime statistics could not be loaded: ${err.message}`;
+      statusEl.className = "alert alert-danger py-2 small";
+    }
+  },
+
+  populateCrimeAreaOptions(areas) {
+    const select = document.getElementById("ncrb-area-select");
+    if (!select) return;
+    select.replaceChildren(new Option("Select an area with published data", ""));
+    areas.forEach(area => {
+      const option = new Option("", String(area.id));
+      const label = [area.area_name, area.area_type, area.state].filter(Boolean).join(" · ");
+      option.textContent = label;
+      select.appendChild(option);
+    });
+    select.disabled = areas.length === 0;
+  },
+
+  populateCrimeYearOptions(years) {
+    const select = document.getElementById("ncrb-year-select");
+    if (!select) return;
+    select.replaceChildren(new Option("Select a year", ""));
+    [...years].sort((a, b) => b - a).forEach(year => {
+      select.appendChild(new Option(String(year), String(year)));
+    });
+    if (years.length) select.value = String([...years].sort((a, b) => b - a)[0]);
+    select.disabled = years.length === 0;
+  },
+
+  async loadSelectedCrimeStatistics() {
+    const areaSelect = document.getElementById("ncrb-area-select");
+    const yearSelect = document.getElementById("ncrb-year-select");
+    const tableBody = document.getElementById("ncrb-statistics-body");
+    const areaStatus = document.getElementById("ncrb-area-status");
+    if (!areaSelect || !yearSelect || !tableBody || !areaStatus) return;
+
+    const areaId = areaSelect.value;
+    const year = yearSelect.value;
+    if (!areaId || !year) {
+      tableBody.innerHTML = '<tr><td colspan="4" class="small text-muted">Select an area and reporting year.</td></tr>';
+      areaStatus.textContent = "";
+      return;
+    }
+
+    const selectedArea = this.crimeAreas.find(area => String(area.id) === areaId);
+    areaStatus.textContent = selectedArea
+      ? `Official data for ${[selectedArea.area_name, selectedArea.area_type, selectedArea.state].filter(Boolean).join(" · ")} (${year})`
+      : `Official data for selected area (${year})`;
+    tableBody.innerHTML = '<tr><td colspan="4" class="small text-muted">Loading official records...</td></tr>';
+
+    try {
+      const result = await KavachApp.apiRequest(
+        `${this.crimeApiBase()}/crime/statistics?area_id=${encodeURIComponent(areaId)}&year=${encodeURIComponent(year)}&limit=500`
+      );
+      if (!result.records.length) {
+        tableBody.innerHTML = '<tr><td colspan="4" class="small text-muted">Official data is unavailable for this area and year.</td></tr>';
+        return;
+      }
+      tableBody.replaceChildren();
+      result.records.forEach(record => {
+        const row = document.createElement("tr");
+        [
+          record.category_name || "Category not supplied",
+          record.registered_cases == null ? "Not reported" : String(record.registered_cases),
+          record.official_crime_rate == null ? "Not reported" : String(record.official_crime_rate),
+          record.population_denominator == null ? "Not reported" : String(record.population_denominator)
+        ].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.appendChild(cell);
+        });
+        tableBody.appendChild(row);
+      });
+    } catch (err) {
+      tableBody.innerHTML = `<tr><td colspan="4" class="text-danger small">${this.escapeCrimeHTML(err.message)}</td></tr>`;
+    }
+  },
+
+  renderCrimeSources(sources) {
+    const container = document.getElementById("ncrb-source-details");
+    if (!container) return;
+    container.replaceChildren();
+    if (!sources.length) {
+      container.textContent = "No source metadata is available.";
+      return;
+    }
+
+    sources.forEach((source, index) => {
+      const details = document.createElement("div");
+      const retrieved = source.last_successful_sync
+        ? new Date(source.last_successful_sync).toLocaleString()
+        : "Not synchronized";
+      details.append(
+        document.createTextNode(
+          `${source.organization} · ${source.dataset_title || "Dataset title not supplied"}`
+          + `${source.publication_year ? ` · Publication year ${source.publication_year}` : ""}`
+          + ` · Last successful retrieval: ${retrieved} · `
+        )
+      );
+      try {
+        const url = new URL(source.source_url);
+        if (url.protocol === "https:" && url.hostname === "data.gov.in") {
+          const link = document.createElement("a");
+          link.href = url.href;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Official data.gov.in source";
+          details.appendChild(link);
+        }
+      } catch (err) {
+        console.warn("Ignoring invalid official source URL:", err.message);
+      }
+      if (index > 0) details.classList.add("mt-1");
+      container.appendChild(details);
+    });
+  },
+
+  renderCrimeCoverage(coverage) {
+    const container = document.getElementById("ncrb-coverage-details");
+    if (!container) return;
+    const limitations = Array.isArray(coverage.limitations) ? coverage.limitations.join(" ") : "";
+    container.textContent = `${coverage.coverage_description || "Coverage is not available."} ${limitations}`.trim();
+  },
+
+  escapeCrimeHTML(value) {
+    const element = document.createElement("span");
+    element.textContent = String(value || "");
+    return element.innerHTML;
   },
 
   async handleCalculateRoutes(e) {
@@ -107,21 +280,13 @@ const SafeRoutesController = {
           <div class="card mb-3 border ${idx === 0 ? 'border-success' : 'border-secondary'} shadow-sm">
             <div class="card-body">
               <div class="d-flex justify-content-between align-items-start mb-2">
-                <h6 class="card-title fw-bold text-dark mb-0">
-                  ${idx === 0 ? '<span class="badge bg-success me-1">Recommended</span>' : ''}
-                  ${r.title}
-                </h6>
-                <span class="badge ${idx === 0 ? 'bg-success' : 'bg-secondary'} fs-6">
-                  Safety: ${r.safety_score}%
-                </span>
+                <h6 class="card-title fw-bold text-dark mb-0">${r.title}</h6>
+                <span class="badge bg-secondary">Safety assessment unavailable</span>
               </div>
               <p class="small text-muted mb-2">${r.description}</p>
               <div class="d-flex gap-3 small fw-bold text-dark mb-3">
                 <div><i class="bi bi-pin-map text-primary"></i> ${r.distance_km} km</div>
                 <div><i class="bi bi-clock text-primary"></i> approx. ${r.estimated_time_minutes} mins</div>
-              </div>
-              <div class="small mb-3">
-                ${r.safety_features.map(f => `<span class="badge bg-light text-dark border me-1 mb-1"><i class="bi bi-check-circle text-success me-1"></i>${f}</span>`).join("")}
               </div>
               <div class="d-flex gap-2">
                 <button class="btn btn-sm btn-outline-primary" onclick="SafeRoutesController.displayRouteOnMap(${idx}, ${JSON.stringify(r.waypoints).replace(/"/g, '&quot;')})">
@@ -159,7 +324,7 @@ const SafeRoutesController = {
     if (this.routePolyline) {
       this.map.removeLayer(this.routePolyline);
     }
-    const routeColor = routeIndex === 0 ? "#2a9d8f" : "#457b9d";
+    const routeColor = routeIndex === 0 ? "#457b9d" : "#6c757d";
     this.routePolyline = L.polyline(latLngs, { color: routeColor, weight: 6, opacity: 0.85 }).addTo(this.map);
 
     // Add Waypoint markers
